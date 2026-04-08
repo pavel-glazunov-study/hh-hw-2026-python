@@ -45,3 +45,72 @@ def test_register_call_counts_calls_between_local_and_foreign_users() -> None:
 
     assert switchboard.get_active_calls_count() == 3
     assert switchboard.get_cross_border_calls_count() == 1
+
+
+def test_register_call_creates_both_local_users() -> None:
+    switchboard = Switchboard()
+
+    call = switchboard.register_call(
+        "1,Ivan Ivanov,+79990000000,2,Petr Petrov,+78880000000"
+    )
+
+    assert isinstance(call.caller, LocalUser)
+    assert isinstance(call.receiver, LocalUser)
+    assert call.is_cross_border is False
+
+
+def test_register_call_creates_both_foreign_users() -> None:
+    switchboard = Switchboard()
+
+    call = switchboard.register_call(
+        "1,John Smith,+15551234567,2,Jane Doe,+33123456789"
+    )
+
+    assert isinstance(call.caller, ForeignUser)
+    assert isinstance(call.receiver, ForeignUser)
+    assert call.is_cross_border is False
+
+
+def test_cross_border_detection_multiple_calls() -> None:
+    switchboard = Switchboard()
+
+    switchboard.register_call(
+        "1,Ivan Ivanov,+79990000000,2,John Smith,+15551234567"
+    )
+    switchboard.register_call(
+        "3,Petr Petrov,+78880000000,4,Maria Petrova,+79991112233"
+    )
+    switchboard.register_call(
+        "5,Alex Doe,+442012345678,6,Jane Doe,+33123456789"
+    )
+    switchboard.register_call(
+        "7,Ivan Ivanov,+79990000000,8,Jane Doe,+33123456789"
+    )
+
+    assert switchboard.get_cross_border_calls_count() == 2
+
+
+def test_empty_switchboard_counts() -> None:
+    switchboard = Switchboard()
+
+    assert switchboard.get_active_calls_count() == 0
+    assert switchboard.get_cross_border_calls_count() == 0
+
+
+def test_invalid_input_format_raises_error() -> None:
+    switchboard = Switchboard()
+
+    with pytest.raises(ValueError):
+        switchboard.register_call("invalid,string,without,enough,fields")
+
+
+def test_phone_without_plus_is_treated_as_foreign() -> None:
+    switchboard = Switchboard()
+
+    call = switchboard.register_call(
+        "1,Ivan Ivanov,79990000000,2,John Smith,15551234567"
+    )
+
+    assert isinstance(call.caller, ForeignUser)
+    assert isinstance(call.receiver, ForeignUser)
+    assert call.is_cross_border is False
