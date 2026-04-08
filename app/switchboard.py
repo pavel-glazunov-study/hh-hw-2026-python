@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.users import User, LocalUser, ForeignUser
+from app.users import ForeignUser, LocalUser, User
 
 LOCAL_PHONE_PREFIX = "+7"
 
